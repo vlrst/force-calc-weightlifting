@@ -1,6 +1,7 @@
 import cv2
 from ultralytics import YOLO
-BEST_PT = "runs/detect/train/weights/best.pt"
+import matplotlib.pyplot as plt
+BEST_PT = "runs/barbelltracking-6cvyy/detect/train/weights/best.pt"
 model = YOLO(BEST_PT)
 
 capture = cv2.VideoCapture("./videos/Lu-Xiaojun-172kg-Snatch-Slow-Motion-2018-World-Weightlifting-Championships_001_1080p.mp4")
@@ -45,7 +46,27 @@ if len(boxes) > 0:
 else:
     print("No plate found, press s to select it")
 
+cv2.namedWindow("Tracking")
+cv2.moveWindow("Tracking", 0, 0)
+
+# plt
+
+print(plt.style.available)
+plt.style.use('dark_background')
+plt.ion() # do not block video
+
+fig, ax = plt.subplots()
+line, = ax.plot([], [])
+ax.set_xlabel("Frame")
+ax.set_ylabel("Height above start (m)")
+plt.show()
+x_plots = [] 
+y_plots = []
+
+
+
 while 1:
+
     frame = capture.read()[1]
     if frame is None:
         break 
@@ -56,14 +77,23 @@ while 1:
     if roi is not None:
         success, box = tracker.update(frame)
 
-        if success:
-            x, y, w, h = [int(c) for c in box]
-            center_x = x + w / 2
-            center_y = y+ h / 2
-            positions.append((center_x, center_y))
-            cv2.rectangle(frame, (x,y), (x+w, y+h), (255,0,0), 2)
-        else:
-            print("Tracking has failed")
+    if success:
+        x, y, w, h = [int(c) for c in box]
+        center_x = x + w / 2
+        center_y = y + h / 2
+        positions.append((center_x, center_y))
+        cv2.rectangle(frame, (x, y), (x+w, y+h), (255, 0, 0), 2)
+
+        #if len(positions) % 2 == 0:      # update every 2 frames 
+        start_y = positions[0][1]
+        heights = [(start_y - py) * scale for px, py in positions]
+        line.set_data(range(len(heights)), heights)
+        ax.relim()
+        ax.autoscale_view()
+        plt.pause(0.001)
+
+    else:
+        print("Tracking has failed")
 
     for i in range(1, len(positions)):
         start = (int(positions[i-1][0]), int(positions[i-1][1]))
@@ -81,6 +111,9 @@ while 1:
         print(scale)
     elif k == ord("q"): # close video 
         break
+    
+plt.ioff() # keep the window open after the video ends
+plt.show() 
 
 if not positions:
     raise SystemExit("Nothing was tracked")    

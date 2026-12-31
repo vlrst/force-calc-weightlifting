@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 1
+names: ['Plate']
+
+roboflow:
+  workspace: bar-ozhei
+  project: weight-plate-detector
+  version: 7
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/bar-ozhei/weight-plate-detector/dataset/7
